@@ -188,7 +188,7 @@ The learned window projected onto the coming cycle, a 21-day calendar with peak/
 
 ![Clinician report](screenshots/08-report.png)
 
-A print-ready summary with the patient profile, therapy baseline, analysis period, data coverage, glycemic metrics, principal finding, phase table, and data-quality notes. "Print / save PDF" uses the browser print dialog; the print stylesheet removes navigation and chrome.
+A print-ready summary with the patient profile, therapy baseline, analysis period, data coverage, glycemic metrics, the principal finding, phase averages, cycle regularity, data provenance, and questions for the care team. "Print / save PDF" uses the browser print dialog; the print stylesheet removes navigation and chrome.
 
 ### Data log
 
