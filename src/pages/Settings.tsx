@@ -639,7 +639,8 @@ export function Settings() {
                   )}
                 </div>
                 <Callout tone="warn" title="No recovery path" icon="lock">
-                  The passphrase is never stored. If it is lost, the encrypted records cannot be recovered.
+                  The passphrase is never stored in plaintext. Without it — or an enrolled passkey — the encrypted
+                  records cannot be recovered.
                 </Callout>
               </div>
             </Card>

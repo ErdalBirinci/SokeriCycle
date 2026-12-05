@@ -46,7 +46,77 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Smoke test the live site
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${PAGE_URL:-}" ]; then
+            PAGE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          fi
+          base="${PAGE_URL%/}/"
+          echo "Checking $base"
+
+          html_path="$(mktemp)"
+          ready=""
+          for attempt in $(seq 1 12); do
+            code=$(curl -sS -o "$html_path" -w '%{http_code}' "$base" || true)
+            if [ "$code" = "200" ] && grep -q 'assets/index-' "$html_path"; then
+              ready="yes"
+              echo "HTML ready on attempt $attempt"
+              break
+            fi
+            echo "Attempt $attempt: HTTP $code, retrying in 10s"
+            sleep 10
+          done
+          if [ -z "$ready" ]; then
+            echo "::error::Live HTML did not become ready at $base"
+            exit 1
+          fi
+
+          js=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' "$html_path" | head -1)
+          if [ -z "$js" ]; then
+            echo "::error::No main JS bundle is referenced by the live HTML"
+            exit 1
+          fi
+          echo "Main bundle: $js"
+
+          bundle_path="$(mktemp)"
+          js_code=$(curl -sS -o "$bundle_path" -w '%{http_code}' "$base$js")
+          if [ "$js_code" != "200" ]; then
+            echo "::error::$js returned HTTP $js_code"
+            exit 1
+          fi
+          bytes=$(wc -c < "$bundle_path")
+          if [ "$bytes" -lt 100000 ]; then
+            echo "::error::$js is only $bytes bytes; it looks like an error page"
+            exit 1
+          fi
+          if ! grep -q 'SokeriCycle' "$bundle_path"; then
+            echo "::error::$js does not contain the application shell"
+            exit 1
+          fi
+          echo "Bundle ok: $bytes bytes"
+
+          for path in manifest.webmanifest sw.js icons/icon-192.png; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$base$path")
+            if [ "$code" != "200" ]; then
+              echo "::error::$path returned HTTP $code"
+              exit 1
+            fi
+            echo "ok $path"
+          done
+
+          echo "Smoke test passed: live HTML, main bundle, manifest, service worker and icon are reachable."

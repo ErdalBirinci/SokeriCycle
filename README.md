@@ -179,6 +179,8 @@ strength    = from p and whether the interval crosses zero
 
 The UI shows the estimate, interval, p-value, cycle count and slope. A wide interval or one that crosses zero is presented as **unclear**, even if the bars look convincing. The accompanying number — the plain window uplift — is labeled as descriptive, not tested.
 
+![Statistical strength card on the cycle map](screenshots/13-statistical-strength.png)
+
 ### 8. Project the forecast
 
 The learned window is copied onto the next cycles (average length), producing a 21+ day calendar:
@@ -196,7 +198,7 @@ A reminder is generated when the window is **active today** or **starts tomorrow
 
 ## Screenshots
 
-All screenshots were captured from the running app in Chromium at 1280 × 720 CSS pixels (2× device pixel ratio) with the demo dataset loaded.
+All screenshots were captured from the production build in Chromium with the demo dataset loaded. The page gallery uses 1280 × 720 CSS pixels at 2× device pixel ratio; the 1.1 detail views embedded in the sections above are 2× crops of the statistical card, data-quality panel, report toolbar and data-quality section, passkey settings and encrypted-transfer card.
 
 ### Landing sections
 
@@ -510,6 +512,8 @@ A convincing chart built on four days of scattered readings is worse than no cha
 
 The result is a 0–100 score (`good ≥ 80`, `fair ≥ 60`, otherwise `limited`) plus plain-language issues with a severity. The data log shows it next to the importer; the clinician report prints it. The audit never edits or deletes records.
 
+![Data quality card in the data log](screenshots/14-data-quality.png)
+
 ## Clinical handoff (FHIR)
 
 The **FHIR bundle** button on the clinician report builds a local R4 `Bundle` of type `collection`:
@@ -520,6 +524,10 @@ The **FHIR bundle** button on the clinician report builds a local R4 `Bundle` of
 - one `DiagnosticReport` with a narrative conclusion: TIR, mean glucose, CV, GMI, the learned window and its tested effect, and the cycle context.
 
 It is a pragmatic handoff artifact, not a certified EHR connector: it has not been validated against a FHIR server, a terminology server or an implementation guide. It contains health data in plaintext, so download it only to a destination you trust. The app itself never uploads it.
+
+![FHIR bundle download on the clinician report](screenshots/15-report-fhir.png)
+
+![Data quality section of the clinician report](screenshots/16-report-quality.png)
 
 ## Installable app, offline mode and passkeys
 
@@ -533,6 +541,8 @@ Trade-offs, stated plainly:
 - The vault key itself is still non-extractable and never leaves memory; the passkey wraps a stored passphrase, not the database.
 - PRF support varies. Chrome/Edge on current platforms and Safari 18+ support it; if the authenticator does not return a PRF secret, enrolment fails with an explanation instead of silently weakening the vault.
 - Removing the passkey in Settings restores passphrase-only unlock. The passphrase remains the recovery path; losing the device is not losing the vault.
+
+![Passkey enrolment in Settings](screenshots/17-passkey-settings.png)
 
 ## Encrypted device transfer
 
@@ -552,6 +562,8 @@ Settings → Backup & transfer → **Encrypted device transfer** creates a `.sok
 
 Only the envelope and record counts are plaintext. The profile, cycles, readings, doses and settings are sealed under a **separate transfer passphrase**, so the file can sit in cloud storage or an email draft without exposing health data. Import decrypts locally and **merges**: existing records win on duplicate minutes, new cycles are appended, and the current profile is preserved. Nothing is overwritten. The older plain JSON backup remains available for people who explicitly want a plaintext archive.
 
+![Encrypted device transfer settings](screenshots/18-encrypted-transfer.png)
+
 ## Accessibility and scale
 
 - A **skip link** jumps to the main region; navigation uses `aria-current="page"`, dialogs are labeled, toggles expose `role="switch"`, and errors use `role="alert"`.
@@ -568,6 +580,7 @@ The repository deploys to GitHub Pages through `.github/workflows/deploy.yml`:
 2. The workflow installs Bun, runs the typecheck and production build, uploads `dist/` as a Pages artifact, and deploys it.
 3. `vite.config.ts` uses `base: '/SokeriCycle/'`, matching the project-page path. The hash router means deep links work without server rewrites.
 4. Pages must be set to **GitHub Actions** as the source (the workflow's `configure-pages` step handles this on first run).
+5. A `smoke` job waits for the deployment, then retries the live URL for up to two minutes. It verifies that the HTML references an `assets/index-*.js` bundle, that the bundle returns HTTP 200 with a plausible size and contains the app shell, and that the manifest, service worker and icon are reachable. A broken deploy therefore fails the workflow instead of silently serving an error page.
 
 **Local production check**
 
@@ -588,7 +601,8 @@ Verified in this build:
 - The forecast correctly shows an active window (cycle day 16–25, +22%) and marks days after the window as baseline rather than "watch".
 - The clinician report renders the analysis period, coverage, metrics, window, data-quality section and FHIR download.
 - The statistical card, data-quality panel, cycle-context selector, text-size control and encrypted-transfer UI render without console errors.
-- Screenshots in this README come from those runs.
+- Screenshots in this README come from those runs, including 2× captures of the 1.1 statistical card, data-quality panel, report toolbar and data-quality section, passkey settings and encrypted-transfer card.
+- The Pages workflow ends with a smoke job that retries the live URL, checks the referenced `assets/index-*.js` bundle (HTTP 200, plausible size, app shell present) and verifies the manifest, service worker and icon. The same script was dry-run against the live site before the workflow change was merged.
 
 Not verified, and worth checking before relying on it:
 
