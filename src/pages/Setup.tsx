@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Logo } from '../components/Logo';
 import { Icon } from '../components/Icons';
 import { Button, Field, Input } from '../components/ui';
 import { passphraseStrength } from '../lib/crypto';
+import * as db from '../lib/db';
+import { passkeysSupported, unlockWithPasskey } from '../lib/passkey';
 import { navigate } from '../lib/router';
 import { useSession } from '../lib/store';
+import type { PasskeyBinding } from '../lib/types';
 
 export function Setup() {
   const { status, createVault, unlock, busy, error, clearError } = useSession();
@@ -13,7 +16,36 @@ export function Setup() {
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [binding, setBinding] = useState<PasskeyBinding | null>(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const strength = passphraseStrength(passphrase);
+
+  useEffect(() => {
+    let cancelled = false;
+    db.readPasskey()
+      .then((value) => {
+        if (!cancelled) setBinding(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const unlockWithDevice = async () => {
+    if (!binding) return;
+    setPasskeyBusy(true);
+    setLocalError(null);
+    clearError();
+    try {
+      const recovered = await unlockWithPasskey(binding);
+      await unlock(recovered);
+    } catch (cause) {
+      setLocalError(cause instanceof Error ? cause.message : 'Passkey unlock failed. Use the passphrase.');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -173,9 +205,15 @@ export function Setup() {
               </p>
             )}
 
-            <Button type="submit" size="lg" block icon={creating ? 'fingerprint' : 'lock'} disabled={busy}>
+            <Button type="submit" size="lg" block icon={creating ? 'fingerprint' : 'lock'} disabled={busy || passkeyBusy}>
               {busy ? 'Deriving key…' : creating ? 'Create encrypted vault' : 'Unlock vault'}
             </Button>
+
+            {!creating && binding && passkeysSupported() && (
+              <Button type="button" size="lg" variant="outline" block icon="fingerprint" disabled={busy || passkeyBusy} onClick={unlockWithDevice}>
+                {passkeyBusy ? 'Waiting for device…' : 'Unlock with passkey'}
+              </Button>
+            )}
 
             {creating && (
               <p className="auth__fine">

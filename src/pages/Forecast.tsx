@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSession } from '../lib/store';
 import { computeCorrelation } from '../lib/engine';
 import { buildForecast, buildIcs, upliftPercent } from '../lib/forecast';
+import { contextInfo } from '../lib/context';
 import { addDays, daysBetween, formatDate, relativeDay, todayKey } from '../lib/dates';
 import { fmtGlucose, fmtUnits, downloadText } from '../lib/format';
 import { Badge, Button, Callout, Card, Toggle } from '../components/ui';
@@ -18,7 +19,8 @@ import type { PermissionState } from '../lib/notifications';
 export function Forecast() {
   const { data, update } = useSession();
   const map = computeCorrelation(data);
-  const forecast = buildForecast(map, data.profile, data.settings.leadDays);
+  const forecast = buildForecast(map, data.profile, data.settings.leadDays, new Date(), data.settings.cycleContext);
+  const context = contextInfo(data.settings.cycleContext);
   const profile = data.profile;
   const unit = data.settings.unit;
   const [permission, setPermission] = useState<PermissionState>(() => getPermission());
@@ -136,7 +138,13 @@ export function Forecast() {
                 </div>
                 <div>
                   <span>Predicted ovulation</span>
-                  <strong>{forecast.nextOvulation ? formatDate(forecast.nextOvulation, 'medium') : '—'}</strong>
+                  <strong>
+                    {forecast.nextOvulation
+                      ? formatDate(forecast.nextOvulation, 'medium')
+                      : context.predictsOvulation
+                        ? '—'
+                        : 'Not applicable'}
+                  </strong>
                 </div>
                 <div>
                   <span>Confidence</span>

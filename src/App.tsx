@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Landing } from './pages/Landing';
 import { Privacy } from './pages/Privacy';
 import { Setup } from './pages/Setup';
@@ -41,6 +42,10 @@ function NotFound() {
 export function App() {
   const route = useRoute();
   const { status, data } = useSession();
+
+  useEffect(() => {
+    document.documentElement.dataset.scale = data.settings.uiScale;
+  }, [data.settings.uiScale]);
 
   if (route === '/') return <Landing />;
   if (route === '/privacy') return <Privacy />;

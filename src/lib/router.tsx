@@ -29,9 +29,10 @@ interface LinkProps {
   className?: string;
   onClick?: () => void;
   ariaLabel?: string;
+  ariaCurrent?: 'page' | 'true';
 }
 
-export function Link({ to, children, className, onClick, ariaLabel }: LinkProps) {
+export function Link({ to, children, className, onClick, ariaLabel, ariaCurrent }: LinkProps) {
   const handle = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>) => {
       event.preventDefault();
@@ -42,7 +43,13 @@ export function Link({ to, children, className, onClick, ariaLabel }: LinkProps)
   );
 
   return (
-    <a href={`#${normalize(to)}`} className={className} onClick={handle} aria-label={ariaLabel}>
+    <a
+      href={`#${normalize(to)}`}
+      className={className}
+      onClick={handle}
+      aria-label={ariaLabel}
+      aria-current={ariaCurrent}
+    >
       {children}
     </a>
   );

@@ -8,6 +8,7 @@ import {
   type CycleStats,
   type CycleWindow,
 } from './cycle';
+import { linearTrend, pairedRatio, strengthOf, welch, type Strength } from './stats';
 
 export interface DayMetric {
   cycleDay: number;
@@ -63,6 +64,22 @@ export interface Baseline {
   source: 'follicular' | 'overall' | 'profile';
 }
 
+export interface WindowStats {
+  /** Paired cycles are compared within-cycle; unpaired falls back to day-level tests. */
+  method: 'paired' | 'unpaired' | 'none';
+  cycles: number;
+  windowDays: number;
+  follicularDays: number;
+  /** Percentage change in daily insulin need versus the follicular phase. */
+  estimatePct: number | null;
+  ciLowPct: number | null;
+  ciHighPct: number | null;
+  pValue: number | null;
+  /** Slope of the smoothed need index inside the window, percent per day. */
+  slopePerDayPct: number | null;
+  strength: Strength;
+}
+
 export interface ResistanceWindow {
   startDay: number;
   endDay: number;
@@ -72,6 +89,7 @@ export interface ResistanceWindow {
   daysMeasured: number;
   confidence: 'low' | 'moderate' | 'high';
   confidenceScore: number;
+  stats: WindowStats;
 }
 
 export interface DailyPoint {
@@ -326,12 +344,7 @@ export function computeCorrelation(data: DataSet, now = new Date()): Correlation
   }
 
   const hasInsulin = allInsulin.length > 0;
-  const window = detectWindow(
-    days,
-    data.settings.resistanceThreshold / 100,
-    hasInsulin ? 'insulin' : 'glucose',
-    cycles.length,
-  );
+  const window = detectWindow(days, data.settings.resistanceThreshold / 100, hasInsulin ? 'insulin' : 'glucose', records);
 
   const phaseStats: PhaseStat[] = PHASE_ORDER.map((phase) => {
     const group = records.filter((record) => record.phase === phase);
@@ -428,11 +441,101 @@ export function computeCorrelation(data: DataSet, now = new Date()): Correlation
   };
 }
 
+function analyzeWindow(days: DayMetric[], records: DayRecord[], startDay: number, endDay: number): WindowStats {
+  const inWindow = records.filter(
+    (record) => record.cycleDay >= startDay && record.cycleDay <= endDay && record.hasInsulin,
+  );
+  const follicular = records.filter(
+    (record) =>
+      record.phase === 'follicular' && record.hasInsulin && !(record.cycleDay >= startDay && record.cycleDay <= endDay),
+  );
+  const windowUnits = inWindow.map((record) => record.basal + record.bolus);
+  const follicularUnits = follicular.map((record) => record.basal + record.bolus);
+
+  const perCycle = new Map<number, { window: number[]; follicular: number[] }>();
+  for (const record of records) {
+    if (!record.hasInsulin) continue;
+    const entry = perCycle.get(record.cycleIndex) ?? { window: [], follicular: [] };
+    if (record.cycleDay >= startDay && record.cycleDay <= endDay) {
+      entry.window.push(record.basal + record.bolus);
+    } else if (record.phase === 'follicular') {
+      entry.follicular.push(record.basal + record.bolus);
+    }
+    perCycle.set(record.cycleIndex, entry);
+  }
+
+  const pairedWindow: number[] = [];
+  const pairedFollicular: number[] = [];
+  for (const entry of perCycle.values()) {
+    if (entry.window.length > 0 && entry.follicular.length > 0) {
+      const windowMean = mean(entry.window);
+      const follicularMean = mean(entry.follicular);
+      if (windowMean != null && follicularMean != null) {
+        pairedWindow.push(windowMean);
+        pairedFollicular.push(follicularMean);
+      }
+    }
+  }
+
+  let method: WindowStats['method'] = 'none';
+  let estimatePct: number | null = null;
+  let ciLowPct: number | null = null;
+  let ciHighPct: number | null = null;
+  let pValue: number | null = null;
+
+  if (pairedWindow.length >= 2) {
+    method = 'paired';
+    const result = pairedRatio(pairedWindow, pairedFollicular);
+    if (result) {
+      estimatePct = (result.ratio - 1) * 100;
+      ciLowPct = (result.low - 1) * 100;
+      ciHighPct = (result.high - 1) * 100;
+      pValue = result.p;
+    }
+  } else if (windowUnits.length >= 2 && follicularUnits.length >= 2) {
+    const result = welch(windowUnits, follicularUnits);
+    const reference = mean(follicularUnits);
+    if (result && reference && reference > 0) {
+      method = 'unpaired';
+      estimatePct = (result.diff / reference) * 100;
+      ciLowPct = (result.ci.low / reference) * 100;
+      ciHighPct = (result.ci.high / reference) * 100;
+      pValue = result.p;
+    }
+  }
+
+  const trendPoints = days.filter(
+    (day) => day.cycleDay >= startDay && day.cycleDay <= endDay && day.smoothed != null,
+  );
+  const trend = linearTrend(
+    trendPoints.map((day) => day.cycleDay),
+    trendPoints.map((day) => day.smoothed as number),
+  );
+
+  const cycles =
+    method === 'paired'
+      ? pairedWindow.length
+      : new Set(inWindow.map((record) => record.cycleIndex)).size;
+
+  return {
+    method,
+    cycles,
+    windowDays: inWindow.length,
+    follicularDays: follicular.length,
+    estimatePct,
+    ciLowPct,
+    ciHighPct,
+    pValue,
+    slopePerDayPct: trend ? trend.slope * 100 : null,
+    strength: strengthOf(pValue, ciLowPct, ciHighPct),
+  };
+}
+
 function detectWindow(
   days: DayMetric[],
   threshold: number,
   source: 'insulin' | 'glucose',
-  cyclesAnalyzed: number,
+  records: DayRecord[],
 ): ResistanceWindow | null {
   let best: { start: number; end: number; mean: number } | null = null;
   let cursor = 0;
@@ -469,13 +572,19 @@ function detectWindow(
   const measured = windowDays.filter((day) => day.signal != null);
   const peak = measured.reduce((acc, day) => ((day.smoothed ?? 0) > (acc.smoothed ?? 0) ? day : acc), measured[0]);
 
+  const stats = analyzeWindow(days, records, best.start, best.end);
+
   let confidenceScore = 25;
-  if (cyclesAnalyzed >= 2) confidenceScore += 20;
-  if (cyclesAnalyzed >= 3) confidenceScore += 20;
-  if (cyclesAnalyzed >= 4) confidenceScore += 10;
+  if (stats.cycles >= 2) confidenceScore += 20;
+  if (stats.cycles >= 3) confidenceScore += 20;
+  if (stats.cycles >= 4) confidenceScore += 10;
   confidenceScore += Math.min(20, measured.length * 5);
   if (source === 'glucose') confidenceScore -= 15;
-  confidenceScore = Math.round(Math.min(95, Math.max(20, confidenceScore)));
+  if (stats.strength === 'strong') confidenceScore += 12;
+  else if (stats.strength === 'moderate') confidenceScore += 6;
+  else if (stats.strength === 'weak') confidenceScore -= 5;
+  else if (stats.strength === 'unclear') confidenceScore -= 12;
+  confidenceScore = Math.round(Math.min(95, Math.max(15, confidenceScore)));
 
   return {
     startDay: best.start,
@@ -486,5 +595,6 @@ function detectWindow(
     daysMeasured: measured.length,
     confidence: confidenceScore >= 75 ? 'high' : confidenceScore >= 50 ? 'moderate' : 'low',
     confidenceScore,
+    stats,
   };
 }

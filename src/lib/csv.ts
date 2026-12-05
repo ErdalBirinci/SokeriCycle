@@ -95,10 +95,12 @@ export function parseTimestamp(raw: string): number | null {
 
 function numeric(value: string | undefined): number | null {
   if (value == null) return null;
-  const cleaned = value.trim().replace(',', '.').replace(/[^0-9.\-]/g, '');
+  const cleaned = value.trim().replace(',', '.');
   if (!cleaned) return null;
-  const parsed = Number(cleaned);
-  return Number.isFinite(parsed) ? parsed : null;
+  // Never harvest digits out of text: a device name like "G6" must not become 6.
+  if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) return Number(cleaned);
+  const withUnit = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*(?:mg\/dl|mmol\/l|u|units?)$/i);
+  return withUnit ? Number(withUnit[1]) : null;
 }
 
 const GLUCOSE_HEADER_PRIORITY = ['historicglucose', 'glucosevalue', 'scanglucose', 'glucose'];
@@ -155,13 +157,17 @@ export function parseImport(text: string): ImportSummary {
     GLUCOSE_HEADER_PRIORITY.map((needle) => glucoseCandidates.find(({ cell }) => cell.includes(needle))?.index).find(
       (value) => value != null,
     ) ?? glucoseCandidates[0]?.index ?? -1;
+  // LibreView writes scans and historic values in separate columns; one row can
+  // carry only the scan. Read the alternate column when the primary is empty.
+  const alternateGlucoseIndex =
+    glucoseCandidates.find(({ cell, index }) => index !== glucoseIndex && cell.includes('scan'))?.index ?? -1;
   const glucoseIsMmol = glucoseIndex >= 0 && header[glucoseIndex].includes('mmol');
 
   const insulinIndexes = header
     .map((cell, index) => ({ cell, index }))
     .filter(
       ({ cell }) =>
-        (cell.includes('insulin') || cell === 'basal' || cell === 'bolus') &&
+        (cell.includes('insulin') || cell.includes('basal') || cell.includes('bolus')) &&
         !cell.includes('nonnumeric') &&
         !cell.includes('total') &&
         !cell.includes('ratio'),
@@ -184,9 +190,14 @@ export function parseImport(text: string): ImportSummary {
     }
 
     let added = false;
+    const eventTypeValue = eventTypeIndex >= 0 ? (row[eventTypeIndex] ?? '').toLowerCase() : '';
 
-    if (glucoseIndex >= 0) {
-      const rawValue = numeric(row[glucoseIndex]);
+    if (glucoseIndex >= 0 && eventTypeValue !== 'calibration') {
+      const primary = row[glucoseIndex];
+      const rawValue =
+        alternateGlucoseIndex >= 0 && (primary == null || primary.trim() === '')
+          ? numeric(row[alternateGlucoseIndex])
+          : numeric(primary);
       if (rawValue != null && rawValue > 0) {
         let mgdl = rawValue;
         if (glucoseIsMmol || rawValue < 30) {
@@ -218,8 +229,7 @@ export function parseImport(text: string): ImportSummary {
       added = true;
     }
 
-    const eventType = eventTypeIndex >= 0 ? (row[eventTypeIndex] ?? '').toLowerCase() : '';
-    if (!added && eventType && (eventType === 'insulin' || eventType === 'egv')) skipped += 0;
+    if (added && eventTypeValue === 'insulin' && glucose.length === 0 && insulin.length === 0) skipped += 0;
   }
 
   if (convertedMmol) warnings.push('Glucose values in mmol/L were converted to mg/dL for storage.');

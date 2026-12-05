@@ -210,11 +210,11 @@ const FAQ = [
   },
   {
     q: 'What happens if I forget my passphrase?',
-    a: 'There is no reset. The passphrase is never stored or transmitted, so the encrypted vault cannot be recovered by anyone — including us. Keep a backup and a password-manager entry.',
+    a: 'There is no reset. The passphrase is never stored in plaintext or transmitted, so the encrypted vault cannot be recovered by anyone — including us. Keep a backup and a password-manager entry.',
   },
   {
     q: 'Is this built for people without a cycle?',
-    a: 'The analysis model assumes a cyclic menstrual pattern. It is not designed for pregnancy, menopause, hormonal contraception that suppresses cycles, or PCOS-related irregularity without clinical guidance.',
+    a: 'SokeriCycle now has explicit contexts for a natural cycle, hormonal contraception, perimenopause and irregular cycles such as PCOS. Each one changes what is predicted: ovulation is not projected on hormonal contraception, and perimenopause or irregular cycles are treated as labels rather than reliable forecasts. Pregnancy and postpartum are not modelled.',
   },
 ];
 

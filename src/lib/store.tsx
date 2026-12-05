@@ -386,7 +386,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
       if (data.glucose.length === 0) return;
       const map = computeCorrelation(data);
-      const forecast = buildForecast(map, data.profile, data.settings.leadDays);
+      const forecast = buildForecast(map, data.profile, data.settings.leadDays, new Date(), data.settings.cycleContext);
       const reminder = buildReminder(forecast, data.settings.leadDays);
       if (!reminder) return;
       if (data.settings.lastNotified === reminder.key) return;

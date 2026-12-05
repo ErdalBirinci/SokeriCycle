@@ -16,6 +16,7 @@ import {
   CycleMapChart,
 } from '../components/charts';
 import { generateDemoData } from '../lib/demo';
+import { formatP } from '../lib/stats';
 
 function greetingFor(hour: number): string {
   if (hour < 12) return 'Good morning';
@@ -26,7 +27,7 @@ function greetingFor(hour: number): string {
 export function Dashboard() {
   const { data, replaceData } = useSession();
   const map = computeCorrelation(data);
-  const forecast = buildForecast(map, data.profile, data.settings.leadDays);
+  const forecast = buildForecast(map, data.profile, data.settings.leadDays, new Date(), data.settings.cycleContext);
   const profile = data.profile;
   const unit = data.settings.unit;
   const today = todayKey();
@@ -348,11 +349,22 @@ export function Dashboard() {
                     .
                   </span>
                 </li>
+                {window?.stats.estimatePct != null && (
+                  <li>
+                    <strong>Tested effect:</strong>
+                    <span>
+                      {window.stats.estimatePct > 0 ? '+' : ''}
+                      {Math.round(window.stats.estimatePct)}% (95% CI{' '}
+                      {Math.round(window.stats.ciLowPct ?? 0)}% to {Math.round(window.stats.ciHighPct ?? 0)}%, p{' '}
+                      {formatP(window.stats.pValue)}) across {window.stats.cycles} paired cycles.
+                    </span>
+                  </li>
+                )}
                 <li>
                   <strong>Confidence:</strong>
                   <span>
                     Based on {map.cyclesAnalyzed} usable cycle{map.cyclesAnalyzed === 1 ? '' : 's'} and{' '}
-                    {Math.round(map.coverage * 100)}% day coverage.
+                    {Math.round(map.coverage * 100)}% day coverage. The cycle map shows the full test.
                   </span>
                 </li>
               </ul>

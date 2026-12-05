@@ -5,6 +5,7 @@ import { fmtGlucose, fmtPercent, fmtRatio, fmtUnits, downloadText } from '../lib
 import { formatDate } from '../lib/dates';
 import { Badge, Callout, Card, EmptyState, Stat } from '../components/ui';
 import { CycleMapChart, GlucoseCycleChart, InsulinCycleChart, Legend, PhaseChip, UpliftHeatmap } from '../components/charts';
+import { EvidenceCard } from '../components/analysis';
 import { Link } from '../lib/router';
 import { Icon } from '../components/Icons';
 
@@ -153,6 +154,8 @@ export function CycleMap() {
             </Callout>
           )}
 
+          {window && <EvidenceCard window={window} />}
+
           <div className="grid grid-2">
             <Card className="chart-card">
               <div className="card-head">
@@ -278,7 +281,8 @@ export function CycleMap() {
                 <h3>Flag</h3>
                 <p>
                   Contiguous runs at least {data.settings.resistanceThreshold}% above baseline become the
-                  window. Confidence reflects cycle count, measured days and signal source.
+                  window. Each window then gets a paired cycle test, a 95% interval and a p-value (see the
+                  statistical-strength card).
                 </p>
               </div>
             </div>

@@ -1,10 +1,11 @@
-import type { CipherRecord, VaultMeta } from './types';
+import type { CipherRecord, PasskeyBinding, VaultMeta } from './types';
 
 const DB_NAME = 'sokericycle';
 const DB_VERSION = 1;
 const RECORDS = 'records';
 const META = 'meta';
 const META_KEY = 'vault';
+const PASSKEY_KEY = 'passkey';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -49,6 +50,27 @@ export async function writeMeta(meta: VaultMeta): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(META, 'readwrite');
   tx.objectStore(META).put(meta, META_KEY);
+  await txDone(tx);
+}
+
+export async function readPasskey(): Promise<PasskeyBinding | null> {
+  const db = await openDb();
+  const tx = db.transaction(META, 'readonly');
+  const value = await requestResult(tx.objectStore(META).get(PASSKEY_KEY));
+  return (value as PasskeyBinding | undefined) ?? null;
+}
+
+export async function writePasskey(binding: PasskeyBinding): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(META, 'readwrite');
+  tx.objectStore(META).put(binding, PASSKEY_KEY);
+  await txDone(tx);
+}
+
+export async function clearPasskey(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(META, 'readwrite');
+  tx.objectStore(META).delete(PASSKEY_KEY);
   await txDone(tx);
 }
 

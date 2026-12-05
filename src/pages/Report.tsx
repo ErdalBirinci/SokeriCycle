@@ -2,7 +2,12 @@ import { useSession } from '../lib/store';
 import { computeCorrelation } from '../lib/engine';
 import { buildForecast, upliftPercent } from '../lib/forecast';
 import { formatDate, formatSpan, todayKey } from '../lib/dates';
-import { fmtGlucose, fmtNumber, fmtPercent, fmtRatio, fmtUnits } from '../lib/format';
+import { fmtGlucose, fmtNumber, fmtPercent, fmtRatio, fmtUnits, downloadText } from '../lib/format';
+import { auditData } from '../lib/quality';
+import { buildFhirBundle, fhirFilename } from '../lib/fhir';
+import { contextInfo } from '../lib/context';
+import { describeStrength, formatP } from '../lib/stats';
+import { QualityPanel } from '../components/analysis';
 import { Button, Card } from '../components/ui';
 import { Logo } from '../components/Logo';
 import { Icon } from '../components/Icons';
@@ -12,7 +17,9 @@ import { Link } from '../lib/router';
 export function Report() {
   const { data } = useSession();
   const map = computeCorrelation(data);
-  const forecast = buildForecast(map, data.profile, data.settings.leadDays);
+  const forecast = buildForecast(map, data.profile, data.settings.leadDays, new Date(), data.settings.cycleContext);
+  const quality = auditData(data);
+  const context = contextInfo(data.settings.cycleContext);
   const profile = data.profile;
   const unit = data.settings.unit;
   const resistance = map.window;
@@ -39,6 +46,20 @@ export function Report() {
             <Icon name="map" size={15} />
             <span>Back to map</span>
           </Link>
+          <Button
+            size="sm"
+            variant="outline"
+            icon="download"
+            onClick={() =>
+              downloadText(
+                fhirFilename(),
+                JSON.stringify(buildFhirBundle(data), null, 2),
+                'application/fhir+json',
+              )
+            }
+          >
+            FHIR bundle
+          </Button>
           <Button size="sm" icon="document" onClick={() => window.print()}>
             Print / save PDF
           </Button>
@@ -86,6 +107,10 @@ export function Report() {
               <strong>
                 {profile.basalDailyUnits} U basal · 1:{profile.icRatio} · ISF {profile.isf}
               </strong>
+            </div>
+            <div>
+              <span className="report__label">Cycle context</span>
+              <strong>{context.label}</strong>
             </div>
           </section>
 
@@ -149,6 +174,14 @@ export function Report() {
                   <strong>{map.baseline?.totalUnits != null ? fmtUnits(map.baseline.totalUnits) : '—'}/day</strong>
                   <span>Luteal TIR change</span>
                   <strong>{tirDelta != null ? `${tirDelta > 0 ? '+' : ''}${Math.round(tirDelta)} pts` : '—'}</strong>
+                  <span>Tested effect</span>
+                  <strong>
+                    {resistance.stats.estimatePct != null
+                      ? `${resistance.stats.estimatePct > 0 ? '+' : ''}${Math.round(resistance.stats.estimatePct)}% (p ${formatP(
+                          resistance.stats.pValue,
+                        )})`
+                      : 'Not enough cycles'}
+                  </strong>
                 </div>
               </div>
             ) : (
@@ -158,6 +191,38 @@ export function Report() {
               </p>
             )}
           </section>
+
+          {resistance && (
+            <section className="report__section">
+              <h3>Statistical strength</h3>
+              <p className="report__prose">
+                {resistance.stats.method === 'paired'
+                  ? `Within-cycle paired analysis of ${resistance.stats.cycles} cycles`
+                  : resistance.stats.method === 'unpaired'
+                    ? 'Day-level comparison (fewer than two paired cycles)'
+                    : 'No comparative test was possible'}
+                {resistance.stats.estimatePct != null ? (
+                  <>
+                    : effect estimate{' '}
+                    <strong>
+                      {resistance.stats.estimatePct > 0 ? '+' : ''}
+                      {Math.round(resistance.stats.estimatePct)}% insulin need
+                    </strong>{' '}
+                    (95% CI {Math.round(resistance.stats.ciLowPct ?? 0)}% to{' '}
+                    {Math.round(resistance.stats.ciHighPct ?? 0)}%, p = {formatP(resistance.stats.pValue)}),{' '}
+                    {describeStrength(resistance.stats.strength).toLowerCase()}. The descriptive window average is{' '}
+                    {fmtRatio(resistance.uplift)}. A confidence interval that crosses zero means the rise cannot be
+                    separated from day-to-day variability.
+                  </>
+                ) : (
+                  <>
+                    . At least two cycles with both window and follicular insulin records are needed before an
+                    interval can be estimated.
+                  </>
+                )}
+              </p>
+            </section>
+          )}
 
           <section className="report__section">
             <h3>Phase averages</h3>
@@ -200,9 +265,10 @@ export function Report() {
               {forecast.nextPeriod && (
                 <p className="report__prose">
                   Projected next period {formatDate(forecast.nextPeriod, 'medium')}; predicted ovulation{' '}
-                  {forecast.nextOvulation ? formatDate(forecast.nextOvulation, 'medium') : '—'}.
+                  {forecast.nextOvulation ? formatDate(forecast.nextOvulation, 'medium') : 'not projected'}.
                 </p>
               )}
+              <p className="report__prose">{context.note}</p>
             </div>
             <div>
               <h3>Data provenance</h3>
@@ -213,6 +279,17 @@ export function Report() {
                 Observations were computed on device; the source file is not included.
               </p>
             </div>
+          </section>
+
+          <section className="report__section">
+            <h3>Data quality</h3>
+            <p className="report__prose">
+              Completeness score {quality.score}/100 ({quality.grade}). {quality.daysWithReadings} days with CGM
+              values across a {quality.spanDays}-day span; {quality.insulinDoses} insulin doses;{' '}
+              {quality.gapHours > 0 ? `${Math.round(quality.gapHours)} hours of sensor gaps` : 'no sensor gaps over two hours'};{' '}
+              {quality.implausibleValues} implausible values excluded from interpretation.
+            </p>
+            <QualityPanel report={quality} dense />
           </section>
 
           <section className="report__section">

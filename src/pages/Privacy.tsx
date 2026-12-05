@@ -30,8 +30,14 @@ export function Privacy() {
           <h2>What is stored</h2>
           <p>
             Cycle start dates, CGM readings, insulin doses, your profile and your preferences are stored in
-            IndexedDB under the origin that served this page. Passphrases are never stored. A random salt and a
-            small encrypted verifier are stored so the app can tell a correct passphrase from an incorrect one.
+            IndexedDB under the origin that served this page. Passphrases are never stored in plaintext or
+            transmitted. A random salt and a small encrypted verifier are stored so the app can tell a correct
+            passphrase from an incorrect one.
+          </p>
+          <p>
+            If you choose the experimental passkey quick unlock, the passphrase is also stored sealed under a key
+            derived from a device passkey. That binding is optional, listed in Settings, and can be removed; the
+            vault key itself stays non-extractable either way.
           </p>
         </section>
 
@@ -49,8 +55,10 @@ export function Privacy() {
           <h2>What leaves this device</h2>
           <p>
             Only what you explicitly export: the CSV sample, a printable clinician report, an .ics calendar file,
-            or a JSON backup. Each of those actions is started by you and writes a local file. There is no
-            automatic upload, background request, error report or usage metric.
+            a plain JSON backup, an encrypted <code>.sokericycle</code> transfer file, or a FHIR R4 handoff
+            bundle. Each of those actions is started by you and writes a local file; the encrypted transfer file
+            is sealed with its own passphrase. There is no automatic upload, background request, error report or
+            usage metric.
           </p>
           <p>
             The page loads its fonts from Google Fonts. That request reveals that a browser loaded this site,

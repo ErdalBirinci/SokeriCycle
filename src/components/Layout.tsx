@@ -58,6 +58,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
             to={item.path}
             className={`nav-item ${isActive(route, item.path) ? 'is-active' : ''}`}
             ariaLabel={item.label}
+            ariaCurrent={isActive(route, item.path) ? 'page' : undefined}
           >
             <Icon name={item.icon} size={18} />
             <span>{item.label}</span>
@@ -83,6 +84,9 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
 
   return (
     <div className="app-shell">
+      <a href="#app-main" className="skip-link">
+        Skip to content
+      </a>
       <aside className="sidebar">{nav}</aside>
 
       <header className="app-topbar">
@@ -117,7 +121,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         </div>
       )}
 
-      <main className="app-main">
+      <main className="app-main" id="app-main" tabIndex={-1}>
         {!data.settings.onboarded && (
           <div className="app-banner">
             <span>Profile setup is incomplete.</span>
@@ -130,7 +134,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         <footer className="app-foot">
           <MedicalDisclaimer />
           <div className="app-foot__meta">
-            <span>SokeriCycle 1.0 · local-first</span>
+            <span>SokeriCycle 1.1 · local-first</span>
             <Link to="/privacy">Privacy</Link>
             <a href="https://github.com/ErdalBirinci/SokeriCycle" target="_blank" rel="noreferrer">
               Source

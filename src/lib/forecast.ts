@@ -1,6 +1,7 @@
-import type { Profile, Phase } from './types';
+import type { CycleContext, Profile, Phase } from './types';
 import { addDays, daysBetween, formatDate, todayKey } from './dates';
 import { ovulationDayFor, phaseForCycleDay } from './cycle';
+import { contextInfo } from './context';
 import type { CorrelationMap } from './engine';
 
 export interface ForecastDay {
@@ -42,6 +43,7 @@ export function buildForecast(
   profile: Profile | null,
   leadDays: number,
   now = new Date(),
+  cycleContext: CycleContext = 'natural',
 ): ForecastResult {
   const today = todayKey(now);
   const empty: ForecastResult = {
@@ -117,11 +119,15 @@ export function buildForecast(
   const nextPeriod = upcomingStarts[0] ?? null;
 
   const ovulationDay = ovulationDayFor(length, profile.lutealLength);
-  let ovulationCursor = currentStart;
-  let nextOvulation = addDays(ovulationCursor, ovulationDay - 1);
-  while (daysBetween(today, nextOvulation) < 0) {
-    ovulationCursor = addDays(ovulationCursor, length);
-    nextOvulation = addDays(ovulationCursor, ovulationDay - 1);
+  let nextOvulation: string | null = null;
+  if (contextInfo(cycleContext).predictsOvulation) {
+    let ovulationCursor = currentStart;
+    let candidate = addDays(ovulationCursor, ovulationDay - 1);
+    while (daysBetween(today, candidate) < 0) {
+      ovulationCursor = addDays(ovulationCursor, length);
+      candidate = addDays(ovulationCursor, ovulationDay - 1);
+    }
+    nextOvulation = candidate;
   }
 
   return {

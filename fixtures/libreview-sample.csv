@@ -1,0 +1,31 @@
+Report,LibreView export
+Patient,Anonymous sample
+Generated,2026-11-04 09:00
+
+Device,Serial Number,Device Timestamp,Record Type,Historic Glucose mg/dL,Scan Glucose mg/dL,Non-numeric Rapid-Acting Insulin,Rapid-Acting Insulin (units),Non-numeric Food,Carbohydrates (grams),Carbohydrates (servings),Non-numeric Long-Acting Insulin,Long-Acting Insulin (units),Notes,Strip Glucose mg/dL,Ketone mmol/L,Meal Insulin (units),Correction Insulin (units),User Change Insulin (units)
+FreeStyle Libre 2,SN-0000001,02-11-2026 00:00,0,126,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 00:15,0,119,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 00:30,0,113,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 00:45,0,107,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 01:00,0,101,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 01:15,0,97,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 07:30,2,,,,,,,,,22,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 08:00,0,110,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 08:15,4,,,,6,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 10:00,1,,138,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 12:00,0,133,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 19:00,0,168,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,02-11-2026 19:05,4,,,,7,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 00:00,0,131,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 00:15,0,125,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 00:30,0,120,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 00:45,0,114,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 07:30,2,,,,,,,,,22,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 08:00,0,116,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 10:00,1,,141,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 12:30,0,152,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 18:30,0,184,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 18:40,4,,,,8,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 20:00,0,160,,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 21:00,1,,149,,,,,,,,,,,,,
+FreeStyle Libre 2,SN-0000001,03-11-2026 23:45,0,136,,,,,,,,,,,,,,

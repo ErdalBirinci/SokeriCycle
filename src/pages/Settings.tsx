@@ -1,11 +1,17 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useSession } from '../lib/store';
 import { formatDate } from '../lib/dates';
 import { fmtGlucose, downloadText } from '../lib/format';
 import { Badge, Button, Callout, Card, Field, Input, Modal, Select, Toggle } from '../components/ui';
 import { Icon } from '../components/Icons';
 import { getPermission, notificationsSupported, requestPermission } from '../lib/notifications';
-import type { Profile } from '../lib/types';
+import { unlockVault } from '../lib/crypto';
+import * as db from '../lib/db';
+import { CYCLE_CONTEXTS, contextInfo } from '../lib/context';
+import { createTransferFile, mergeDatasets, openTransferFile, parseTransferEnvelope } from '../lib/transfer';
+import { enrollPasskey, passkeysSupported } from '../lib/passkey';
+import { installAvailable, isStandalone, promptInstall, subscribeInstall } from '../lib/pwa';
+import type { CycleContext, PasskeyBinding, Profile, UiScale } from '../lib/types';
 
 export function Settings() {
   const {
@@ -18,6 +24,7 @@ export function Settings() {
     resetVault,
     exportBackup,
     importBackup,
+    replaceData,
     busy,
     error,
     clearError,
@@ -34,7 +41,34 @@ export function Settings() {
   const [passError, setPassError] = useState<string | null>(null);
   const [pendingImport, setPendingImport] = useState<{ name: string; text: string; glucose: number; insulin: number } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [binding, setBinding] = useState<PasskeyBinding | null>(null);
+  const [passkeyPass, setPasskeyPass] = useState('');
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [transferPass, setTransferPass] = useState('');
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [transferFile, setTransferFile] = useState<{
+    name: string;
+    text: string;
+    exportedAt: string;
+    counts: { glucose: number; insulin: number; cycles: number };
+  } | null>(null);
+  const [canInstall, setCanInstall] = useState(() => installAvailable());
   const permission = getPermission();
+  const context = contextInfo(data.settings.cycleContext);
+
+  useEffect(() => {
+    let cancelled = false;
+    db.readPasskey()
+      .then((value) => {
+        if (!cancelled) setBinding(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => subscribeInstall(() => setCanInstall(installAvailable())), []);
 
   const [form, setForm] = useState({
     name: profile?.name ?? '',
@@ -105,6 +139,91 @@ export function Settings() {
       setNotice('Reminders enabled for this browser.');
     } else {
       setNotice('The browser declined notification permission.');
+    }
+  };
+
+  const handleEnrollPasskey = async () => {
+    setPasskeyBusy(true);
+    setNotice(null);
+    try {
+      if (!meta) throw new Error('The vault is not open.');
+      await unlockVault(passkeyPass, meta);
+      const created = await enrollPasskey(passkeyPass, 'This device');
+      await db.writePasskey(created);
+      setBinding(created);
+      setPasskeyPass('');
+      setNotice('Passkey enrolled. The unlock screen can now use your device biometrics or PIN.');
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'The passkey could not be enrolled.');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleRemovePasskey = async () => {
+    await db.clearPasskey();
+    setBinding(null);
+    setNotice('Passkey removed. The passphrase is the only unlock method again.');
+  };
+
+  const handleInstall = async () => {
+    const outcome = await promptInstall();
+    setCanInstall(installAvailable());
+    setNotice(
+      outcome === 'accepted'
+        ? 'SokeriCycle was installed on this device.'
+        : outcome === 'dismissed'
+          ? 'The install prompt was dismissed.'
+          : 'Use the browser menu and choose “Install app”.',
+    );
+  };
+
+  const handleTransferExport = async () => {
+    setTransferBusy(true);
+    setNotice(null);
+    try {
+      const text = await createTransferFile(data, transferPass);
+      downloadText(`sokericycle-transfer-${new Date().toISOString().slice(0, 10)}.sokericycle`, text, 'application/json');
+      setTransferPass('');
+      setNotice('Encrypted transfer file downloaded. The transfer passphrase is required to open it.');
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'The transfer file could not be created.');
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
+  const handleTransferPick = async (file: File) => {
+    setNotice(null);
+    try {
+      const text = await file.text();
+      const envelope = parseTransferEnvelope(text);
+      setTransferFile({ name: file.name, text, exportedAt: envelope.exportedAt, counts: envelope.counts });
+    } catch (cause) {
+      setTransferFile(null);
+      setNotice(cause instanceof Error ? cause.message : 'The transfer file could not be read.');
+    }
+  };
+
+  const confirmTransfer = async () => {
+    if (!transferFile) return;
+    setTransferBusy(true);
+    setNotice(null);
+    try {
+      const opened = await openTransferFile(transferFile.text, transferPass);
+      const merged = mergeDatasets(data, opened.data);
+      replaceData(merged);
+      setTransferFile(null);
+      setTransferPass('');
+      setNotice(
+        `Transfer decrypted and merged: ${opened.counts.glucose.toLocaleString('en-US')} glucose readings and ${
+          opened.counts.insulin
+        } doses were available, duplicates skipped.`,
+      );
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : 'The transfer file could not be opened.');
+    } finally {
+      setTransferBusy(false);
     }
   };
 
@@ -311,6 +430,24 @@ export function Settings() {
                     onChange={(event) => setCycleForm({ ...cycleForm, lutealLength: event.target.value })}
                   />
                 </Field>
+                <Field label="Cycle context" hint={context.note}>
+                  <Select
+                    value={data.settings.cycleContext}
+                    onChange={(event) => {
+                      const value = event.target.value as CycleContext;
+                      update((draft) => {
+                        draft.settings.cycleContext = value;
+                        draft.settings.lastNotified = null;
+                      });
+                    }}
+                  >
+                    {CYCLE_CONTEXTS.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
               </div>
               <div className="button-row">
                 <Button type="submit" icon="check">
@@ -382,6 +519,21 @@ export function Settings() {
                     ))}
                   </Select>
                 </Field>
+                <Field label="Text size" hint="Scales the whole workspace, not just the browser zoom.">
+                  <Select
+                    value={data.settings.uiScale}
+                    onChange={(event) => {
+                      const value = event.target.value as UiScale;
+                      update((draft) => {
+                        draft.settings.uiScale = value;
+                      });
+                    }}
+                  >
+                    <option value="comfortable">Comfortable (default)</option>
+                    <option value="large">Large</option>
+                    <option value="x-large">Extra large</option>
+                  </Select>
+                </Field>
                 <Field label="Auto-lock" hint="Locks the vault after this much inactivity.">
                   <Select
                     value={data.settings.autoLockMinutes}
@@ -442,6 +594,49 @@ export function Settings() {
                   <Button variant="outline" icon="fingerprint" onClick={() => setPassOpen(true)}>
                     Change passphrase
                   </Button>
+                </div>
+                <div className="passkey-block">
+                  <div className="security-row">
+                    <span>Passkey quick unlock</span>
+                    <strong>{binding ? 'Enrolled' : 'Not set up'}</strong>
+                  </div>
+                  {!passkeysSupported() ? (
+                    <p className="card-note">This browser does not expose passkeys.</p>
+                  ) : binding ? (
+                    <>
+                      <p className="card-note">
+                        Enrolled {formatDate(binding.createdAt.slice(0, 10), 'medium')}. The passphrase is sealed with
+                        the device passkey; anyone who can pass the device check can open the vault.
+                      </p>
+                      <Button variant="ghost" size="sm" onClick={handleRemovePasskey}>
+                        Remove passkey
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="card-note">
+                        Experimental. The current passphrase is sealed with a device passkey (WebAuthn PRF) so the
+                        unlock screen can offer Face ID, Touch ID or Windows Hello. The vault key itself is unchanged.
+                      </p>
+                      <Field label="Current passphrase" hint="Verified before enrolling.">
+                        <Input
+                          type="password"
+                          value={passkeyPass}
+                          onChange={(event) => setPasskeyPass(event.target.value)}
+                          autoComplete="current-password"
+                        />
+                      </Field>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        icon="fingerprint"
+                        disabled={passkeyBusy || passkeyPass.length < 8}
+                        onClick={handleEnrollPasskey}
+                      >
+                        {passkeyBusy ? 'Waiting for device…' : 'Enroll passkey'}
+                      </Button>
+                    </>
+                  )}
                 </div>
                 <Callout tone="warn" title="No recovery path" icon="lock">
                   The passphrase is never stored. If it is lost, the encrypted records cannot be recovered.
@@ -512,6 +707,85 @@ export function Settings() {
             )}
           </Card>
 
+          <Card className="transfer-card">
+            <div className="card-head">
+              <div>
+                <span className="card-kicker">Section 06</span>
+                <h2>Encrypted device transfer</h2>
+              </div>
+              <Icon name="device" size={20} />
+            </div>
+            <p className="card-note">
+              A <code>.sokericycle</code> file keeps the same privacy as the vault in transit: AES-256-GCM under a
+              key derived from a separate transfer passphrase. Use it to move to a new browser or phone without
+              creating a plaintext file.
+            </p>
+            <div className="backup-grid">
+              <div>
+                <h3>Create a transfer file</h3>
+                <Field label="Transfer passphrase" hint="At least 8 characters. Share it separately from the file.">
+                  <Input
+                    type="password"
+                    value={transferPass}
+                    onChange={(event) => setTransferPass(event.target.value)}
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Button
+                  variant="outline"
+                  icon="download"
+                  disabled={transferBusy || transferPass.length < 8 || data.glucose.length === 0}
+                  onClick={handleTransferExport}
+                >
+                  {transferBusy ? 'Sealing…' : 'Download transfer file'}
+                </Button>
+              </div>
+              <div>
+                <h3>Open a transfer file</h3>
+                <label className="file-button">
+                  <Icon name="import" size={16} />
+                  <span>Choose .sokericycle file</span>
+                  <input
+                    type="file"
+                    accept=".sokericycle,application/json,.json"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void handleTransferPick(file);
+                      event.target.value = '';
+                    }}
+                    hidden
+                  />
+                </label>
+                {transferFile && (
+                  <div className="transfer-pending">
+                    <p>
+                      <strong>{transferFile.name}</strong> · exported{' '}
+                      {formatDate(transferFile.exportedAt.slice(0, 10), 'medium')} ·{' '}
+                      {transferFile.counts.glucose.toLocaleString('en-US')} readings, {transferFile.counts.insulin}{' '}
+                      doses, {transferFile.counts.cycles} cycles.
+                    </p>
+                    <Field label="Transfer passphrase">
+                      <Input
+                        type="password"
+                        value={transferPass}
+                        onChange={(event) => setTransferPass(event.target.value)}
+                      />
+                    </Field>
+                    <div className="button-row">
+                      <Button size="sm" onClick={confirmTransfer} disabled={transferBusy || transferPass.length < 8}>
+                        Decrypt and merge
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setTransferFile(null)}>
+                        Cancel
+                      </Button>
+                    </div>
+                    <p className="card-note">Existing records win on duplicate timestamps; nothing is overwritten.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
+
           <Card className="danger-zone">
             <div>
               <span className="card-kicker">Danger zone</span>
@@ -551,11 +825,19 @@ export function Settings() {
       <Card className="about-card">
         <div>
           <span className="card-kicker">About</span>
-          <h2 className="card-title">SokeriCycle 1.0</h2>
+          <h2 className="card-title">SokeriCycle 1.1</h2>
           <p className="card-note">
             Local-first cycle-phase analysis for type 1 diabetes. No accounts, no servers, no telemetry.
             Source code is available on GitHub.
           </p>
+          <div className="button-row">
+            {!isStandalone() && (
+              <Button variant="soft" size="sm" icon="download" onClick={handleInstall} disabled={!canInstall}>
+                {canInstall ? 'Install on this device' : 'Install via browser menu'}
+              </Button>
+            )}
+            {isStandalone() && <Badge tone="sage" icon="check">Installed app</Badge>}
+          </div>
         </div>
         <div className="about-meta">
           <span>Target range {profile ? `${fmtGlucose(profile.targetLow, data.settings.unit)}–${fmtGlucose(profile.targetHigh, data.settings.unit)} ${data.settings.unit}` : '—'}</span>

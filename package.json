@@ -1,14 +1,16 @@
 {
   "name": "sokericycle",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
-  "description": "Local-first cycle-phase insulin resistance map for type 1 diabetes.",
+    "description": "Local-first cycle-phase insulin resistance map for type 1 diabetes.",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:fixtures": "bun scripts/verify-fixtures.ts",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "react": "^19.1.0",

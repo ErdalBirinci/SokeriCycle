@@ -10,7 +10,7 @@ import { Icon } from '../components/Icons';
 export function Cycles() {
   const { data, update } = useSession();
   const map = computeCorrelation(data);
-  const forecast = buildForecast(map, data.profile, data.settings.leadDays);
+  const forecast = buildForecast(map, data.profile, data.settings.leadDays, new Date(), data.settings.cycleContext);
   const [startDate, setStartDate] = useState(todayKey());
   const [notes, setNotes] = useState('');
   const [message, setMessage] = useState<string | null>(null);

@@ -2,6 +2,11 @@ export type GlucoseUnit = 'mg/dL' | 'mmol/L';
 
 export type Phase = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
 
+/** What kind of cycle the user is mapping, which changes what can be predicted. */
+export type CycleContext = 'natural' | 'hormonal-contraception' | 'perimenopause' | 'irregular';
+
+export type UiScale = 'comfortable' | 'large' | 'x-large';
+
 export type DoseKind = 'basal' | 'bolus';
 
 export type ReadSource = 'cgm' | 'manual' | 'demo';
@@ -59,6 +64,17 @@ export interface Settings {
   onboarded: boolean;
   demoData: boolean;
   showAdvanced: boolean;
+  cycleContext: CycleContext;
+  uiScale: UiScale;
+}
+
+export interface PasskeyBinding {
+  credentialId: string;
+  salt: string;
+  iv: string;
+  ct: string;
+  label: string;
+  createdAt: string;
 }
 
 export interface DataSet {
@@ -99,5 +115,7 @@ export const emptyDataset = (): DataSet => ({
     onboarded: false,
     demoData: false,
     showAdvanced: false,
+    cycleContext: 'natural',
+    uiScale: 'comfortable',
   },
 });

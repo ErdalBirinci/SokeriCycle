@@ -50,7 +50,7 @@ export interface SealedPayload {
   ct: string;
 }
 
-async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
+export async function deriveAesKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey(
     'raw',
     toBuf(encoder.encode(passphrase.normalize('NFKC'))),
@@ -95,7 +95,7 @@ export interface DerivedVault {
 
 export async function createVault(passphrase: string): Promise<DerivedVault> {
   const salt = randomBytes(16);
-  const key = await deriveKey(passphrase, salt, KDF_ITERATIONS);
+  const key = await deriveAesKey(passphrase, salt, KDF_ITERATIONS);
   const verifier = await seal(key, { token: VERIFIER_TOKEN, word: CHECK_WORD });
   return {
     key,
@@ -114,7 +114,7 @@ export async function unlockVault(
   passphrase: string,
   meta: { salt: string; iterations: number; verifierIv: string; verifierCt: string },
 ): Promise<CryptoKey> {
-  const key = await deriveKey(passphrase, base64ToBytes(meta.salt), meta.iterations);
+  const key = await deriveAesKey(passphrase, base64ToBytes(meta.salt), meta.iterations);
   try {
     const payload = await open<{ token?: string; word?: string }>(key, {
       iv: meta.verifierIv,

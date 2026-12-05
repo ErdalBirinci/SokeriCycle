@@ -6,6 +6,8 @@ import { addDays, daysBetween, formatDateTime, formatTime, todayKey } from '../l
 import { fmtUnits, fmtGlucose, uid, downloadText } from '../lib/format';
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, Select, Tabs } from '../components/ui';
 import { Icon } from '../components/Icons';
+import { QualityPanel } from '../components/analysis';
+import { auditData } from '../lib/quality';
 import type { DoseKind } from '../lib/types';
 
 type Tab = 'import' | 'manual' | 'records';
@@ -35,6 +37,7 @@ export function DataLog() {
   const [manualMessage, setManualMessage] = useState<string | null>(null);
 
   const unit = data.settings.unit;
+  const quality = useMemo(() => auditData(data), [data]);
   const counts = useMemo(() => {
     const glucoseDates = data.glucose.map((reading) => new Date(reading.t));
     const insulinDates = data.insulin.map((dose) => new Date(dose.t));
@@ -370,6 +373,17 @@ export function DataLog() {
               <Button variant="ghost" size="sm" icon="download" onClick={downloadSample}>
                 Download a sample CSV
               </Button>
+            </Card>
+
+            <Card>
+              <div className="card-head">
+                <div>
+                  <span className="card-kicker">Before you trust the map</span>
+                  <h2 className="card-title">Data quality</h2>
+                </div>
+                <Icon name="pulse" size={20} />
+              </div>
+              <QualityPanel report={quality} dense />
             </Card>
 
             <Card className="privacy-mini">
