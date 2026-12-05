@@ -57,7 +57,15 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: Smoke test the live site
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: HTTP smoke test
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
@@ -119,4 +127,17 @@ jobs:
             echo "ok $path"
           done
 
-          echo "Smoke test passed: live HTML, main bundle, manifest, service worker and icon are reachable."
+          echo "HTTP smoke test passed: live HTML, main bundle, manifest, service worker and icon are reachable."
+
+      - name: Headless render and console check
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: bun scripts/smoke-live.mjs
+
+      - name: Upload failure screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-live-failure
+          path: smoke-live.png
+          if-no-files-found: ignore

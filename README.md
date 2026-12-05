@@ -512,7 +512,7 @@ A convincing chart built on four days of scattered readings is worse than no cha
 
 The result is a 0–100 score (`good ≥ 80`, `fair ≥ 60`, otherwise `limited`) plus plain-language issues with a severity. The data log shows it next to the importer; the clinician report prints it. The audit never edits or deletes records.
 
-![Data quality card in the data log](screenshots/14-data-quality.png)
+![Data quality scorecard in the data log](screenshots/14-data-quality.png)
 
 ## Clinical handoff (FHIR)
 
@@ -542,7 +542,7 @@ Trade-offs, stated plainly:
 - PRF support varies. Chrome/Edge on current platforms and Safari 18+ support it; if the authenticator does not return a PRF secret, enrolment fails with an explanation instead of silently weakening the vault.
 - Removing the passkey in Settings restores passphrase-only unlock. The passphrase remains the recovery path; losing the device is not losing the vault.
 
-![Passkey enrolment in Settings](screenshots/17-passkey-settings.png)
+![Passkey quick-unlock block in Settings](screenshots/17-passkey-settings.png)
 
 ## Encrypted device transfer
 
@@ -580,7 +580,7 @@ The repository deploys to GitHub Pages through `.github/workflows/deploy.yml`:
 2. The workflow installs Bun, runs the typecheck and production build, uploads `dist/` as a Pages artifact, and deploys it.
 3. `vite.config.ts` uses `base: '/SokeriCycle/'`, matching the project-page path. The hash router means deep links work without server rewrites.
 4. Pages must be set to **GitHub Actions** as the source (the workflow's `configure-pages` step handles this on first run).
-5. A `smoke` job waits for the deployment, then retries the live URL for up to two minutes. It verifies that the HTML references an `assets/index-*.js` bundle, that the bundle returns HTTP 200 with a plausible size and contains the app shell, and that the manifest, service worker and icon are reachable. A broken deploy therefore fails the workflow instead of silently serving an error page.
+5. A `smoke` job waits for the deployment, then retries the live URL for up to two minutes. It verifies that the HTML references an `assets/index-*.js` bundle, that the bundle returns HTTP 200 with a plausible size and contains the app shell, and that the manifest, service worker and icon are reachable. It then launches headless Chrome against the live URL and fails if the app does not mount (empty React root, missing landing heading, no bundle in the loaded resources) or if the browser reports a console error, an uncaught exception or a failed same-origin request. A broken deploy therefore fails the workflow instead of silently serving an error page.
 
 **Local production check**
 
@@ -588,6 +588,9 @@ The repository deploys to GitHub Pages through `.github/workflows/deploy.yml`:
 bun run build
 bun run preview
 # open http://127.0.0.1:4173/SokeriCycle/
+
+# same headless render/console check the workflow runs (needs Chrome or Chromium)
+PAGE_URL=https://erdalbirinci.github.io/SokeriCycle/ bun scripts/smoke-live.mjs
 ```
 
 ## Verification status
@@ -601,8 +604,8 @@ Verified in this build:
 - The forecast correctly shows an active window (cycle day 16–25, +22%) and marks days after the window as baseline rather than "watch".
 - The clinician report renders the analysis period, coverage, metrics, window, data-quality section and FHIR download.
 - The statistical card, data-quality panel, cycle-context selector, text-size control and encrypted-transfer UI render without console errors.
-- Screenshots in this README come from those runs, including 2× captures of the 1.1 statistical card, data-quality panel, report toolbar and data-quality section, passkey settings and encrypted-transfer card.
-- The Pages workflow ends with a smoke job that retries the live URL, checks the referenced `assets/index-*.js` bundle (HTTP 200, plausible size, app shell present) and verifies the manifest, service worker and icon. The same script was dry-run against the live site before the workflow change was merged.
+- Screenshots in this README come from those runs: 2× captures of the 1.1 statistical card, report data-quality section and encrypted-transfer card, plus compact crops of the data-quality scorecard, report toolbar and passkey quick-unlock block.
+- The Pages workflow ends with a smoke job that retries the live URL, checks the referenced `assets/index-*.js` bundle (HTTP 200, plausible size, app shell present), verifies the manifest, service worker and icon, then renders the live page in headless Chrome and requires the landing view, the loaded bundle and a clean console. Both stages were run against the live site before pushing.
 
 Not verified, and worth checking before relying on it:
 
