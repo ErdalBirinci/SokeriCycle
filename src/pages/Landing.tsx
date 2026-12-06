@@ -798,6 +798,9 @@ export function Landing() {
         <div className="landing-footer__bottom">
           <span>© {new Date().getFullYear()} SokeriCycle</span>
           <span>Built for the browser, with no backend.</span>
+          <a href="https://erdalbirinci.github.io/SokeriLabs/" target="_blank" rel="noreferrer">
+            Sokeri Labs ↗
+          </a>
         </div>
       </footer>
     </div>
