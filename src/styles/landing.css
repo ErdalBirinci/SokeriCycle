@@ -647,8 +647,8 @@
   right: 20px;
   font-family: var(--serif);
   font-size: 44px;
-  color: var(--accent);
-  opacity: 0.1;
+  color: #9a8d93;
+  opacity: 1;
   line-height: 1;
 }
 
