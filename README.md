@@ -671,3 +671,15 @@ The commonly cited **20–40%** luteal increase comes from smaller studies and c
 SokeriCycle is an independent, local-first analysis tool for personal insight. It is **not** a medical device, does not provide medical advice, and must not be used to calculate or change insulin doses without guidance from a qualified diabetes clinician. Always confirm patterns and dose changes with your care team. If you are in danger of severe hypoglycemia or diabetic ketoacidosis, seek emergency care.
 
 Built as a portfolio project. All product copy and interface text are in English.
+
+## Regulatory status
+
+Not a certified medical device: no CE mark under Regulation (EU) 2017/745, no UKCA mark, no FDA
+clearance, and no clinical evaluation has been published. It reports a statistical association inside
+your own history. Software that supports a dosing decision is regulated as a medical device in the EU
+(MDR Annex VIII rule 11), the UK and the US, and this project has not been certified as one. The full
+position is at <https://erdalbirinci.github.io/SokeriLabs/disclaimer.html>.
+
+Commercial distribution, or supply as part of someone’s care, would make this a medical device in the
+EU under MDR Annex VIII rule 11 — and in the UK and the US — and would require a conformity assessment
+and clinical evaluation. It is published as source code for personal, non-commercial use on that basis.
