@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300..700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #fbfaf6;
+        --cream: #f4f0e6;
+        --ink: #15171b;
+        --ink-2: #474c55;
+        --ink-3: #7e838d;
+        --line: #e8e3d7;
+        --accent: #7a2e4a;
+        --accent-soft: #f7e9ed;
+        --gold: #b1863c;
+        --gold-soft: #f7eeda;
+        --sage: #4f7a64;
+        --sage-soft: #eaf1eb;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 1200px; height: 1200px; overflow: hidden; }
+      body {
+        background:
+          radial-gradient(900px 500px at 100% -10%, rgba(122, 46, 74, 0.07), transparent 70%),
+          radial-gradient(700px 420px at -10% 110%, rgba(177, 134, 60, 0.08), transparent 70%),
+          var(--paper);
+        color: var(--ink-2);
+        font-family: 'Inter', -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .post {
+        width: 1200px;
+        height: 1200px;
+        padding: 70px 80px 64px;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 58px;
+      }
+      .brand {
+        font-family: 'Fraunces', Georgia, serif;
+        font-size: 33px;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+      .brand b { color: var(--accent); font-weight: 400; }
+      .pill {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 999px;
+        padding: 10px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Fraunces', Georgia, serif;
+        font-weight: 400;
+        font-size: 82px;
+        line-height: 1.03;
+        letter-spacing: -0.035em;
+        color: var(--ink);
+      }
+      h1 em {
+        font-style: italic;
+        color: var(--accent);
+      }
+      .sub {
+        margin: 28px 0 0;
+        max-width: 860px;
+        font-size: 26px;
+        line-height: 1.45;
+        color: var(--ink-2);
+      }
+      .chart-card {
+        margin-top: auto;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        padding: 22px 26px 18px;
+        box-shadow: 0 40px 80px -60px rgba(62, 30, 42, 0.5);
+      }
+      .chart-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .eyebrow {
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      .delta {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+        background: var(--accent-soft);
+        border: 1px solid rgba(122, 46, 74, 0.14);
+        border-radius: 999px;
+        padding: 8px 18px;
+      }
+      .delta strong {
+        font-family: 'Fraunces', Georgia, serif;
+        font-weight: 400;
+        font-size: 26px;
+        color: var(--accent);
+      }
+      .delta span {
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: #8a435c;
+      }
+      svg { display: block; width: 100%; height: auto; }
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 20px;
+        font-size: 12.5px;
+        color: var(--ink-3);
+      }
+      .foot b { color: var(--ink-2); font-weight: 600; }
+      .foot .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); margin-right: 8px; vertical-align: 1px; }
+      .url {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 26px;
+        font-size: 15px;
+      }
+      .url strong { color: var(--ink); font-weight: 600; }
+      .url span { color: var(--ink-3); }
+    </style>
+  </head>
+  <body>
+    <div class="post">
+      <div class="top">
+        <div class="brand">Sokeri<b>Cycle</b></div>
+        <div class="pill">For women with type 1 diabetes</div>
+      </div>
+
+      <h1>Your insulin needs<br />are <em>not the same</em><br />every week of the month.</h1>
+      <p class="sub">Map your CGM and insulin data to your cycle. See the size of the shift with a confidence interval &mdash; not a guess.</p>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="eyebrow">Insulin need by cycle phase &middot; example data</div>
+          <div class="delta"><strong>+23%</strong><span>estimated insulin need in the luteal phase</span></div>
+        </div>
+        <svg viewBox="0 0 1000 300" role="img" aria-label="Estimated insulin need rising in the luteal phase">
+          <defs>
+            <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7a2e4a" stop-opacity="0.14" />
+              <stop offset="1" stop-color="#7a2e4a" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="168" height="244" fill="#f7e9ed" />
+          <rect x="168" y="0" width="296" height="244" fill="#eaf1eb" />
+          <rect x="464" y="0" width="112" height="244" fill="#f7eeda" />
+          <rect x="576" y="0" width="424" height="244" fill="#f3e2e8" />
+
+          <line x1="0" y1="178" x2="1000" y2="178" stroke="#d8d1c0" stroke-width="2" stroke-dasharray="7 9" />
+          <text x="8" y="168" font-family="Inter, sans-serif" font-size="12" fill="#7e838d">habitual baseline</text>
+
+          <path
+            d="M0 196 C 40 188, 70 202, 110 194 C 150 186, 180 196, 220 190 C 260 184, 300 194, 340 186 C 380 178, 410 192, 450 186 C 480 182, 500 176, 520 180 C 550 186, 570 172, 600 168 C 640 162, 660 148, 700 138 C 740 128, 760 118, 800 106 C 840 94, 870 92, 910 104 C 945 114, 970 146, 1000 172"
+            fill="none"
+            stroke="#7a2e4a"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <path
+            d="M0 196 C 40 188, 70 202, 110 194 C 150 186, 180 196, 220 190 C 260 184, 300 194, 340 186 C 380 178, 410 192, 450 186 C 480 182, 500 176, 520 180 C 550 186, 570 172, 600 168 C 640 162, 660 148, 700 138 C 740 128, 760 118, 800 106 C 840 94, 870 92, 910 104 C 945 114, 970 146, 1000 172 L 1000 244 L 0 244 Z"
+            fill="url(#fade)"
+          />
+          <circle cx="852" cy="94" r="7" fill="#7a2e4a" stroke="#fff" stroke-width="3" />
+
+          <g font-family="Inter, sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.4" fill="#7e838d">
+            <text x="10" y="278">MENSTRUAL</text>
+            <text x="180" y="278">FOLLICULAR</text>
+            <text x="474" y="278">OVULATION</text>
+            <text x="590" y="278" fill="#7a2e4a">LUTEAL</text>
+          </g>
+          <g font-family="Inter, sans-serif" font-size="11" fill="#a9adb5">
+            <text x="10" y="296">day 1</text>
+            <text x="314" y="296">day 8</text>
+            <text x="470" y="296">day 14</text>
+            <text x="960" y="296">day 28</text>
+          </g>
+        </svg>
+        <div class="foot">
+          <span><b>Analyzed on your device.</b> Nothing is uploaded.</span>
+          <span>95% CI +22&hellip;+24% &middot; 5 cycles &middot; p &lt; 0.001</span>
+        </div>
+      </div>
+
+      <div class="url">
+        <strong>erdalbirinci.github.io/SokeriCycle</strong>
+        <span><span class="dot"></span>Encrypted &middot; No account &middot; Open source</span>
+      </div>
+    </div>
+  </body>
+</html>
