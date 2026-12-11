@@ -35,9 +35,55 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@300..700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #fbfaf6;
+      }
+      .boot {
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 10px;
+        padding: 32px;
+        background: #fbfaf6;
+        color: #3b2b33;
+        font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif;
+        text-align: center;
+      }
+      .boot__eyebrow {
+        margin: 0;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #8a4b63;
+      }
+      .boot h1 {
+        margin: 0;
+        font-size: clamp(2rem, 6vw, 3rem);
+        letter-spacing: -0.03em;
+      }
+      .boot__line {
+        margin: 0 auto;
+        max-width: 34rem;
+      }
+      .boot__status {
+        margin: 0;
+        color: #6b5a62;
+        font-size: 0.9rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot">
+        <p class="boot__eyebrow">Sokeri Labs</p>
+        <h1>SokeriCycle</h1>
+        <p class="boot__line">The days insulin needs rise.</p>
+        <p class="boot__status" role="status">Loading the app…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
       <!-- Without JavaScript the app cannot run at all, so the way back to the family belongs here too. -->
     <noscript>
