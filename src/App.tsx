@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Landing } from './pages/Landing';
 import { Privacy } from './pages/Privacy';
 import { Setup } from './pages/Setup';
@@ -47,26 +47,36 @@ export function App() {
     document.documentElement.dataset.scale = data.settings.uiScale;
   }, [data.settings.uiScale]);
 
-  if (route === '/') return <Landing />;
-  if (route === '/privacy') return <Privacy />;
+  let content: ReactNode;
+  if (route === '/') content = <Landing />;
+  else if (route === '/privacy') content = <Privacy />;
+  else if (route.startsWith('/app')) {
+    if (status === 'booting') content = <BootScreen />;
+    else if (status === 'empty' || status === 'locked') content = <Setup />;
+    else if (!data.profile || !data.settings.onboarded) content = <Onboarding />;
+    else {
+      let page = <Dashboard />;
+      if (route === '/app/map') page = <CycleMap />;
+      else if (route === '/app/forecast') page = <Forecast />;
+      else if (route === '/app/log') page = <DataLog />;
+      else if (route === '/app/cycles') page = <Cycles />;
+      else if (route === '/app/report') page = <Report />;
+      else if (route === '/app/settings') page = <Settings />;
+      else if (route !== '/app') page = <NotFound />;
+      content = <AppLayout route={route}>{page}</AppLayout>;
+    }
+  } else content = <NotFound />;
 
-  if (route.startsWith('/app')) {
-    if (status === 'booting') return <BootScreen />;
-    if (status === 'empty' || status === 'locked') return <Setup />;
-
-    if (!data.profile || !data.settings.onboarded) return <Onboarding />;
-
-    let page = <Dashboard />;
-    if (route === '/app/map') page = <CycleMap />;
-    else if (route === '/app/forecast') page = <Forecast />;
-    else if (route === '/app/log') page = <DataLog />;
-    else if (route === '/app/cycles') page = <Cycles />;
-    else if (route === '/app/report') page = <Report />;
-    else if (route === '/app/settings') page = <Settings />;
-    else if (route !== '/app') page = <NotFound />;
-
-    return <AppLayout route={route}>{page}</AppLayout>;
-  }
-
-  return <NotFound />;
+  return (
+    <>
+      {content}
+      <a
+        className="family-link"
+        href="https://erdalbirinci.github.io/SokeriLabs/"
+        aria-label="Sokeri Labs home"
+      >
+        <span aria-hidden="true">←</span> Sokeri Labs
+      </a>
+    </>
+  );
 }

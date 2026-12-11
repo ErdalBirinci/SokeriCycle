@@ -1,3 +1,30 @@
+/* The way back to the family, visible on the landing page, the app and privacy. */
+.family-link {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #7a2e4a;
+  color: #fff;
+  font: 500 12.5px/1 Inter, system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.family-link:hover {
+  background: #63233b;
+  color: #fff;
+}
+.family-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 /* =========================================================
    App shell
    ========================================================= */
