@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Phase, Profile } from '../lib/types';
 import type { DailyPoint, DayMetric, HeatRow } from '../lib/engine';
-import { PHASE_COLOR, PHASE_LABEL, formatDate } from '../lib/dates';
+import { PHASE_COLOR, PHASE_LABEL, PHASE_TEXT, formatDate } from '../lib/dates';
 import { phaseBlocks } from '../lib/cycle';
 import { fmtGlucose, fmtRatio, fmtUnits, toDisplayGlucose } from '../lib/format';
 
@@ -606,7 +606,7 @@ export function NeedScale({ score }: { score: number | null }) {
 
 export function PhaseChip({ phase }: { phase: Phase }) {
   return (
-    <span className="phase-chip" style={{ color: PHASE_COLOR[phase], borderColor: `${PHASE_COLOR[phase]}33` }}>
+    <span className="phase-chip" style={{ color: PHASE_TEXT[phase], borderColor: `${PHASE_COLOR[phase]}55` }}>
       <i style={{ background: PHASE_COLOR[phase] }} />
       {PHASE_LABEL[phase]}
     </span>

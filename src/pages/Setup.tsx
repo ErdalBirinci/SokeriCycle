@@ -153,7 +153,9 @@ export function Setup() {
               label="Passphrase"
               hint={
                 creating
-                  ? `${strength.label} · ${strength.hint}`
+                  ? passphrase.length === 0
+                    ? 'At least 8 characters. There is no recovery, so store it safely.'
+                    : `${strength.label} · ${strength.hint}`
                   : 'Sessions lock automatically when you step away.'
               }
             >

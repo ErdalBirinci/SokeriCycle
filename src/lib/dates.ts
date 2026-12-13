@@ -96,6 +96,14 @@ export const PHASE_COLOR: Record<Phase, string> = {
   luteal: '#7A2E4A',
 };
 
+/** Chip text needs a darker tone than the chart mark to pass WCAG AA at 10px. */
+export const PHASE_TEXT: Record<Phase, string> = {
+  menstrual: '#8f4a4f',
+  follicular: '#4f6b51',
+  ovulation: '#7a5a1c',
+  luteal: '#6f2843',
+};
+
 export function formatSpan(days: number): string {
   if (days < 31) return `${days} day${days === 1 ? '' : 's'}`;
   const months = Math.round(days / 30.44);

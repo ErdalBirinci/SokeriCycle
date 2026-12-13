@@ -1,6 +1,7 @@
 import { Logo } from '../components/Logo';
 import { Icon } from '../components/Icons';
-import { Link } from '../lib/router';
+import { Link, navigate } from '../lib/router';
+import { useSession } from '../lib/store';
 import type { DayMetric } from '../lib/engine';
 import type { Phase } from '../lib/types';
 import { PHASE_COLOR, PHASE_LABEL } from '../lib/dates';
@@ -219,6 +220,12 @@ const FAQ = [
 ];
 
 export function Landing() {
+  const { startDemo } = useSession();
+  const openDemo = () => {
+    startDemo();
+    navigate('/app');
+  };
+
   return (
     <div className="landing">
       <header className="landing-nav">
@@ -264,6 +271,9 @@ export function Landing() {
               </Link>
               <button type="button" className="btn btn--ghost btn--lg" onClick={() => scrollTo('how')}>
                 See how the engine works
+              </button>
+              <button type="button" className="btn btn--ghost btn--lg" onClick={openDemo}>
+                Explore with demo data
               </button>
             </div>
             <div className="hero__trust">
@@ -742,9 +752,12 @@ export function Landing() {
               import your own CGM history when you are ready.
             </p>
             <div className="cta__actions">
-              <Link to="/app" className="btn btn--light btn--lg">
-                <span>Create my vault</span>
+              <button type="button" className="btn btn--light btn--lg" onClick={openDemo}>
+                <span>Explore with demo data</span>
                 <Icon name="arrow" size={17} />
+              </button>
+              <Link to="/app" className="btn btn--outline-light btn--lg">
+                Create my vault
               </Link>
               <Link to="/privacy" className="btn btn--outline-light btn--lg">
                 How privacy works

@@ -24,7 +24,7 @@ function isActive(route: string, path: string): boolean {
 }
 
 export function AppLayout({ route, children }: { route: string; children: ReactNode }) {
-  const { data, lock } = useSession();
+  const { data, lock, demoMode, endDemo } = useSession();
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => {
@@ -36,6 +36,8 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
   const phase = day && data.profile
     ? phaseForCycleDay(day, data.profile.cycleLength, data.profile.periodLength, data.profile.lutealLength)
     : null;
+
+  const currentLabel = NAV.find((item) => isActive(route, item.path))?.label ?? 'SokeriCycle';
 
   const nav = (
     <>
@@ -93,6 +95,7 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
         <Link to="/app" ariaLabel="SokeriCycle dashboard">
           <Logo size={26} />
         </Link>
+        <span className="app-topbar__page">{currentLabel}</span>
         <div className="app-topbar__actions">
           <button type="button" className="icon-btn" onClick={lock} aria-label="Lock vault">
             <Icon name="lock" size={18} />
@@ -122,6 +125,14 @@ export function AppLayout({ route, children }: { route: string; children: ReactN
       )}
 
       <main className="app-main" id="app-main" tabIndex={-1}>
+        {demoMode && (
+          <div className="app-banner app-banner--demo">
+            <span>Demo data · nothing here is saved.</span>
+            <button type="button" onClick={endDemo}>
+              Create a vault
+            </button>
+          </div>
+        )}
         {!data.settings.onboarded && (
           <div className="app-banner">
             <span>Profile setup is incomplete.</span>
