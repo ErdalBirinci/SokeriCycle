@@ -61,9 +61,8 @@ export function Privacy() {
             usage metric.
           </p>
           <p>
-            The page loads its fonts from Google Fonts. That request reveals that a browser loaded this site,
-            but never reveals cycle, glucose or insulin data. If you prefer no external requests at all, use the
-            built-in system font stack by blocking the font request; the interface remains fully usable.
+            The page loads its fonts from this site, not from a font CDN. There is no third-party request to
+            reveal that a browser loaded this page, and the typography still works offline.
           </p>
         </section>
 

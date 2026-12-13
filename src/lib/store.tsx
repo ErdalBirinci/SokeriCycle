@@ -24,6 +24,7 @@ import { isoWeekKey } from './dates';
 import { computeCorrelation } from './engine';
 import { buildForecast } from './forecast';
 import { buildReminder, showLocalNotification } from './notifications';
+import { generateDemoData } from './demo';
 
 export type SessionStatus = 'booting' | 'empty' | 'locked' | 'unlocked';
 
@@ -45,6 +46,10 @@ interface SessionValue {
   exportBackup: () => string;
   importBackup: (text: string) => Promise<void>;
   refreshStorage: () => Promise<void>;
+  /** True while an in-memory demo is open; nothing is written to a vault. */
+  demoMode: boolean;
+  startDemo: () => void;
+  endDemo: () => void;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -58,6 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storageBytes, setStorageBytes] = useState<number | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
 
   const keyRef = useRef<CryptoKey | null>(null);
   const dataRef = useRef<DataSet>(data);
@@ -208,6 +214,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setData(initial);
         setMeta(vault.meta);
         setStatus('unlocked');
+        setDemoMode(false);
         await db.clearRecords();
         await enqueuePersist(vault.key, initial);
       } catch (cause) {
@@ -234,6 +241,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setData(next);
         setMeta(stored);
         setStatus('unlocked');
+        setDemoMode(false);
         await refreshStorage();
       } catch (cause) {
         if (cause instanceof PassphraseError) setError('That passphrase does not open this vault.');
@@ -258,6 +266,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     dataRef.current = cleared;
     setData(cleared);
     setStatus('locked');
+    setDemoMode(false);
     setError(null);
   }, []);
 
@@ -299,11 +308,47 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setData(cleared);
       setMeta(null);
       setStatus('empty');
+      setDemoMode(false);
       setStorageBytes(0);
     } finally {
       setBusy(false);
     }
   }, []);
+
+  const startDemo = useCallback(() => {
+    const demo = generateDemoData();
+    const next: DataSet = {
+      profile: demo.profile,
+      cycles: demo.cycles,
+      glucose: [...demo.glucose].sort((a, b) => a.t - b.t),
+      insulin: [...demo.insulin].sort((a, b) => a.t - b.t),
+      settings: {
+        ...SETTINGS_DEFAULT,
+        onboarded: true,
+        demoData: true,
+        notificationsEnabled: false,
+        autoLockMinutes: 0,
+      },
+    };
+    keyRef.current = null;
+    weeksRef.current = new Set();
+    dataRef.current = next;
+    setData(next);
+    setStatus('unlocked');
+    setDemoMode(true);
+    setError(null);
+  }, []);
+
+  const endDemo = useCallback(() => {
+    const cleared = emptyDataset();
+    keyRef.current = null;
+    weeksRef.current = new Set();
+    dataRef.current = cleared;
+    setData(cleared);
+    setDemoMode(false);
+    setStatus(meta ? 'locked' : 'empty');
+    setError(null);
+  }, [meta]);
 
   const exportBackup = useCallback(() => {
     return JSON.stringify(
@@ -420,6 +465,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       exportBackup,
       importBackup,
       refreshStorage,
+      demoMode,
+      startDemo,
+      endDemo,
     }),
     [
       status,
@@ -438,6 +486,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       exportBackup,
       importBackup,
       refreshStorage,
+      demoMode,
+      startDemo,
+      endDemo,
     ],
   );
 
